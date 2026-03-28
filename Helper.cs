@@ -116,6 +116,25 @@ static class Helper
     public static Vector4 AsVec4(this Vector3 vec) => new Vector4(vec.X, vec.Y, vec.Z, 1.0f);
     public static Vector2 AsNorm(this Vector2 vec) => new Vector2(-vec.Y, vec.X);
 
+    public static bool IsObbInFrust(Span<Vector3> points, Span<Plane> planes)
+    {
+        for (int i = 0; i < points.Length; i++)
+        {
+            Vector3 point = points[i];
+
+            int j = 0;
+            for (; j < planes.Length; j++)
+            {
+                if (planes[j].SignedDistance(point) > 0)
+                    break;
+            }
+
+            if (j == planes.Length)
+                return true;
+        }
+
+        return false;
+    }
 
     private const float INV_COL = 1.0f / 255.0f;
     public static Vector4 AsVec4(this Color col) => new Vector4(col.R * INV_COL, col.G * INV_COL, col.B * INV_COL, col.A * INV_COL);

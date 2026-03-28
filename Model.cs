@@ -14,6 +14,19 @@ class Model
         this.points = points;
     }
 
+    public (Vector3, Vector3) CalculateAABB()
+    {
+        Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+        Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            Vector3 vert = vertices[i];
+            min = Vector3.Min(min, vert);
+            max = Vector3.Max(max, vert);
+        }
+        return (min, max);
+    }
+
     public static Model Load(string path)
     {
         List<Vector3> vertices = new List<Vector3>();

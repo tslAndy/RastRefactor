@@ -36,5 +36,31 @@ class Camera
             return viewToClip.Mul(worldToView);
         }
     }
+
+    public void GetFrustumPlanes(Span<Plane> planes)
+    {
+        Matrix4x4 mat = trs.objectToWorld;
+
+        float w = near * aspect * MathF.Tan(0.5f * vFov);
+        float h = near * MathF.Tan(0.5f * vFov);
+
+        Vector2 tu = Vector2.Normalize(new Vector2(near, h)).AsNorm();
+        Vector2 tr = Vector2.Normalize(new Vector2(near, w)).AsNorm();
+
+        Vector3 up = mat.MulDir(new Vector4(0.0f, tu.Y, tu.X, 1.0f)).AsVec3();
+        Vector3 down = mat.MulDir(new Vector4(0.0f, -tu.Y, tu.X, 1.0f)).AsVec3();
+
+        Vector3 right = mat.MulDir(new Vector4(tr.Y, 0.0f, tr.X, 1.0f)).AsVec3();
+        Vector3 left = mat.MulDir(new Vector4(-tr.Y, 0.0f, tr.X, 1.0f)).AsVec3();
+
+        Vector3 forw = mat.MulDir(new Vector4(0.0f, 0.0f, 1.0f, 1.0f)).AsVec3();
+
+        planes[0] = new Plane { pos = trs.position, norm = up };
+        planes[1] = new Plane { pos = trs.position, norm = down };
+        planes[2] = new Plane { pos = trs.position, norm = right };
+        planes[3] = new Plane { pos = trs.position, norm = left };
+        planes[4] = new Plane { pos = trs.position, norm = -forw };
+        planes[5] = new Plane { pos = trs.position + forw * far, norm = forw };
+    }
 }
 

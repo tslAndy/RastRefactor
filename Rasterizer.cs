@@ -34,8 +34,16 @@ class Rasterizer
 
         Span<FullPoint> full_pts = stackalloc FullPoint[6];
 
+        Span<Vector3> obbPoints = stackalloc Vector3[8];
+        Span<Plane> frustPlanes = stackalloc Plane[6];
+        cam.GetFrustumPlanes(frustPlanes);
+
         foreach (GameObj gameObj in gameObjs)
         {
+            gameObj.GetOBB(obbPoints);
+            if (!Helper.IsObbInFrust(obbPoints, frustPlanes))
+                continue;
+
             MyMaterial material = gameObj.material;
             material.data.SetStruct<Matrix4x4>(ModelToWorldID, gameObj.transform.objectToWorld);
             material.data.SetObject<List<Light>>(LightsID, lights);

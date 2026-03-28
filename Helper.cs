@@ -1,13 +1,57 @@
 using System.Numerics;
+using Raylib_cs;
 
 static class Helper
 {
+
+    public static Matrix4x4 RotAxis(Vector3 n, float ang)
+    {
+        float s = MathF.Sin(ang);
+        float c = MathF.Cos(ang);
+
+        return new Matrix4x4
+        {
+            M11 = c + n.X * n.X * (1 - c),
+            M21 = n.X * n.Y * (1 - c) - n.Z * s,
+            M31 = n.X * n.Z * (1 - c) + n.Y * s,
+
+            M12 = n.X * n.Y * (1 - c) + n.Z * s,
+            M22 = c + n.Y * n.Y * (1 - c),
+            M32 = n.Y * n.Z * (1 - c) - n.X * s,
+
+            M13 = n.X * n.Z * (1 - c) - n.Y * s,
+            M23 = n.Y * n.Z * (1 - c) + n.X * s,
+            M33 = c + n.Z * n.Z * (1 - c),
+
+            M44 = 1.0f
+        };
+    }
+
     public static Vector4 Mul(this Matrix4x4 mat, Vector4 vec)
     {
         Vector4 r1 = new Vector4(mat.M11, mat.M21, mat.M31, mat.M41);
         Vector4 r2 = new Vector4(mat.M12, mat.M22, mat.M32, mat.M42);
         Vector4 r3 = new Vector4(mat.M13, mat.M23, mat.M33, mat.M43);
         Vector4 r4 = new Vector4(mat.M14, mat.M24, mat.M34, mat.M44);
+
+        float x = Vector4.Dot(r1, vec);
+        float y = Vector4.Dot(r2, vec);
+        float z = Vector4.Dot(r3, vec);
+        float w = Vector4.Dot(r4, vec);
+
+        return new Vector4(x, y, z, w);
+    }
+
+    public static Vector4 MulDir(this Matrix4x4 mat, Vector4 vec)
+    {
+        Vector4 r1 = new Vector4(mat.M11, mat.M21, mat.M31, mat.M41);
+        Vector4 r2 = new Vector4(mat.M12, mat.M22, mat.M32, mat.M42);
+        Vector4 r3 = new Vector4(mat.M13, mat.M23, mat.M33, mat.M43);
+        Vector4 r4 = new Vector4(mat.M14, mat.M24, mat.M34, mat.M44);
+
+        r1.W = 0.0f;
+        r2.W = 0.0f;
+        r3.W = 0.0f;
 
         float x = Vector4.Dot(r1, vec);
         float y = Vector4.Dot(r2, vec);
@@ -53,6 +97,7 @@ static class Helper
         };
     }
 
+
     public static (float, float, int) ClampEdge(Vector4 a, Vector4 b)
     {
         bool clampedA = ClampPointOnEdge(a, b, out float ta);
@@ -70,6 +115,15 @@ static class Helper
     public static Vector3 AsVec3(this Vector4 vec) => new Vector3(vec.X, vec.Y, vec.Z);
     public static Vector4 AsVec4(this Vector3 vec) => new Vector4(vec.X, vec.Y, vec.Z, 1.0f);
     public static Vector2 AsNorm(this Vector2 vec) => new Vector2(-vec.Y, vec.X);
+
+
+    private const float INV_COL = 1.0f / 255.0f;
+    public static Vector4 AsVec4(this Color col) => new Vector4(col.R * INV_COL, col.G * INV_COL, col.B * INV_COL, col.A * INV_COL);
+    public static Color AsColor(this Vector4 vec)
+    {
+        Vector4 temp = Vector4.Clamp(vec * 255.0f, Vector4.Zero, new Vector4(255.0f, 255.0f, 255.0f, 255.0f));
+        return new Color((byte)temp.X, (byte)temp.Y, (byte)temp.Z, (byte)temp.W);
+    }
 
     private static bool TryLerp(float pc, float pw, float dc, float dw, out float t)
     {

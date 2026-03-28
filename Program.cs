@@ -10,19 +10,21 @@ class Program
         const int HEIGHT = 800;
 
         Camera cam = new Camera(60.0f * DEG_2_RAD, 0.5f, 10.0f);
+        cam.trs.position.Z = -5.0f;
 
         Rasterizer rasterizer = new Rasterizer(WIDTH, HEIGHT);
 
-        GameObj cube = GetGameObj("./Models/Box/");
-        cube.transform.position = new Vector3(0.0f, 0.0f, 1.0f);
-        Vector3 rotVel = new Vector3(10.0f, 20.0f, 30.0f) * DEG_2_RAD;
-        rasterizer.gameObjs.Add(cube);
+        rasterizer.lights.Add(new Light
+        {
+            position = new Vector3(0.0f, 2.0f, -2.0f),
+            color = Color.White,
+            intensity = 0.8f
+        });
 
-        // GameObj plane = GetGameObj("./Models/Plane/");
-        // plane.transform.position = new Vector3(0.0f, 0.0f, 6.0f);
-        // plane.transform.rotation.X = 270.0f * DEG_2_RAD;
-        // plane.transform.scale *= 0.5f;
-        // rasterizer.gameObjs.Add(plane);
+
+        GameObj monkey = GetGameObj("./Models/Monkey/");
+        Vector3 rotVel = new Vector3(10.0f, 20.0f, 30.0f) * DEG_2_RAD;
+        rasterizer.gameObjs.Add(monkey);
 
 
         Raylib.InitWindow(WIDTH, HEIGHT, "Hello World!");
@@ -32,17 +34,18 @@ class Program
 
         while (!Raylib.WindowShouldClose())
         {
-            cube.transform.rotation += rotVel * Raylib.GetFrameTime();
+            monkey.transform.rotation += rotVel * Raylib.GetFrameTime();
             rasterizer.Render(cam);
             Raylib.UpdateTexture(texture, rasterizer.pixels);
 
             Vector3 rotation = HandleRotation();
             Vector2 movement = HandleMovement();
-            //
+
             cam.trs.rotation += rotation;
             cam.trs.position += cam.trs.right * movement.X + cam.trs.forward * movement.Y;
 
             Raylib.BeginDrawing();
+            Raylib.ClearBackground(Color.Black);
             Raylib.DrawTexture(texture, 0, 0, Color.White);
             Raylib.EndDrawing();
         }

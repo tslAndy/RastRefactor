@@ -5,17 +5,20 @@ class Rasterizer
 {
     public Color[] pixels;
     public List<GameObj> gameObjs;
+    public List<Light> lights;
     public int scrWidth, scrHeight;
 
     private float[] _zbuf;
 
     private readonly int ModelToWorldID = ShaderData.PropToID("modelToWorld");
+    private readonly int LightsID = ShaderData.PropToID("lights");
 
     public Rasterizer(int scrWidth, int scrHeight)
     {
         this.scrWidth = scrWidth;
         this.scrHeight = scrHeight;
         this.gameObjs = new List<GameObj>();
+        this.lights = new List<Light>();
         this.pixels = new Color[scrWidth * scrHeight];
         this._zbuf = new float[scrWidth * scrHeight];
     }
@@ -35,6 +38,7 @@ class Rasterizer
         {
             MyMaterial material = gameObj.material;
             material.data.SetStruct<Matrix4x4>(ModelToWorldID, gameObj.transform.objectToWorld);
+            material.data.SetObject<List<Light>>(LightsID, lights);
             material.ImportData();
 
             VertShader vertShader = gameObj.material.vertShader;
@@ -56,10 +60,8 @@ class Rasterizer
                 Vector4 clip_c = worldToClip.Mul(vert_c);
 
                 // BACKFACE CULLING
-
-                // TODO: fix 
-                // if (Vector2.Cross((clip_b - clip_a).AsVec2(), (clip_c - clip_b).AsVec2()) > 0.01f)
-                //     continue;
+                if (Vector2.Cross((clip_b - clip_a).AsVec2(), (clip_c - clip_b).AsVec2()) > 0.1f)
+                    continue;
 
                 Vector2 uv_a = model.uvs[point_a.uvId];
                 Vector2 uv_b = model.uvs[point_b.uvId];
@@ -73,7 +75,6 @@ class Rasterizer
                 int lerp_count;
 
                 int pts_ind = 0;
-
 
                 (lerp_1, lerp_2, lerp_count) = Helper.ClampEdge(clip_a, clip_b);
                 if (lerp_count > 0)

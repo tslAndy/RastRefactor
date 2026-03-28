@@ -10,27 +10,75 @@ class Program
         const int HEIGHT = 800;
 
         Camera cam = new Camera(60.0f * DEG_2_RAD, 0.5f, 10.0f);
+
         Rasterizer rasterizer = new Rasterizer(WIDTH, HEIGHT);
 
-        GameObj gameObj = GetGameObj("./Models/Box/");
-        gameObj.transform.position = new Vector3(0.0f, 0.0f, 1.0f);
+        GameObj cube = GetGameObj("./Models/Box/");
+        cube.transform.position = new Vector3(0.0f, 0.0f, 1.0f);
         Vector3 rotVel = new Vector3(10.0f, 20.0f, 30.0f) * DEG_2_RAD;
+        rasterizer.gameObjs.Add(cube);
 
-        rasterizer.gameObjs.Add(gameObj);
+        // GameObj plane = GetGameObj("./Models/Plane/");
+        // plane.transform.position = new Vector3(0.0f, 0.0f, 6.0f);
+        // plane.transform.rotation.X = 270.0f * DEG_2_RAD;
+        // plane.transform.scale *= 0.5f;
+        // rasterizer.gameObjs.Add(plane);
+
 
         Raylib.InitWindow(WIDTH, HEIGHT, "Hello World!");
         Texture2D texture = Raylib.LoadTexture("./Display.png");
 
+        Raylib.DisableCursor();
+
         while (!Raylib.WindowShouldClose())
         {
-            gameObj.transform.rotation += rotVel * Raylib.GetFrameTime();
+            cube.transform.rotation += rotVel * Raylib.GetFrameTime();
             rasterizer.Render(cam);
             Raylib.UpdateTexture(texture, rasterizer.pixels);
+
+            Vector3 rotation = HandleRotation();
+            Vector2 movement = HandleMovement();
+            //
+            cam.trs.rotation += rotation;
+            cam.trs.position += cam.trs.right * movement.X + cam.trs.forward * movement.Y;
 
             Raylib.BeginDrawing();
             Raylib.DrawTexture(texture, 0, 0, Color.White);
             Raylib.EndDrawing();
         }
+    }
+
+    private static Vector3 HandleRotation()
+    {
+        if (!Raylib.IsMouseButtonDown(MouseButton.Left))
+            return Vector3.Zero;
+
+        const float sensitivity = 0.01f * 4;
+        Vector2 input = Raylib.GetMouseDelta();
+        return new Vector3(-input.Y, input.X, 0.0f) * sensitivity * Raylib.GetFrameTime();
+    }
+
+    private static Vector2 HandleMovement()
+    {
+        const float speed = 2.0f;
+
+        float y = 0.0f;
+        if (Raylib.IsKeyDown(KeyboardKey.W))
+            y = 1.0f;
+        else if (Raylib.IsKeyDown(KeyboardKey.S))
+            y = -1.0f;
+
+        float x = 0.0f;
+        if (Raylib.IsKeyDown(KeyboardKey.A))
+            x = -1.0f;
+        else if (Raylib.IsKeyDown(KeyboardKey.D))
+            x = 1.0f;
+
+        Vector2 input = new Vector2(x, y);
+        if (input.LengthSquared() < 0.0001f)
+            return Vector2.Zero;
+
+        return Vector2.Normalize(new Vector2(x, y)) * speed * Raylib.GetFrameTime();
     }
 
     /*

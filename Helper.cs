@@ -53,84 +53,99 @@ static class Helper
         };
     }
 
-    // return lerp for pointA and lerp for pointB 
-    // if lerp is less than zero point can not be clamped (in case of pointA)
-    // or should not be added (in case of pointB)
-
-    // затем делаем ту же проверку, но с новым значением a, и старым значением b 
-    // если 0, то можно добавлять точку 
-    // если меньше нуля, то нельзя
-    public static float ClampEdge(Vector4 a, Vector4 b)
+    public static (float, float, int) ClampEdge(Vector4 a, Vector4 b)
     {
-        float ta = 0.0f;
+        bool clampedA = ClampPointOnEdge(a, b, out float ta);
+        if (!clampedA)
+            return (0.0f, 0.0f, 0);
+
+        bool clampedB = ClampPointOnEdge(b, a, out float tb);
+        if (!clampedB || tb < 0.0001f)
+            return (ta, 0.0f, 1);
+
+        return (ta, 1.0f - tb, 2);
+    }
+
+    public static Vector2 AsVec2(this Vector4 vec) => new Vector2(vec.X, vec.Y);
+    public static Vector3 AsVec3(this Vector4 vec) => new Vector3(vec.X, vec.Y, vec.Z);
+    public static Vector4 AsVec4(this Vector3 vec) => new Vector4(vec.X, vec.Y, vec.Z, 1.0f);
+    public static Vector2 AsNorm(this Vector2 vec) => new Vector2(-vec.Y, vec.X);
+
+    private static bool TryLerp(float pc, float pw, float dc, float dw, out float t)
+    {
+        t = 0.0f;
+        float d = -dc + dw;
+        if (MathF.Abs(d) < 0.0001f)
+            return false;
+        t = (pc - pw) / d;
+        return 0.0f <= t && t <= 1.0f;
+    }
+
+    private static bool TryLerp(float pa, float pb, float targ, out float t)
+    {
+        t = 0.0f;
+
+        float d = pb - pa;
+        if (MathF.Abs(d) < 0.0001f)
+            return false;
+
+        t = (targ - pa) / d;
+        if (t < 0.0f || t > 1.0f)
+            return false;
+
+        return true;
+    }
+
+    private static bool ClampPointOnEdge(Vector4 a, Vector4 b, out float ta)
+    {
+        ta = 0.0f;
 
         if (a.Z < 0.0f)
         {
-            if (TryLerp(a.Z, b.Z, 0.0f, out float t))
-                a = Vector4.Lerp(a, b, ta += (1.0f - ta) * t);
-            else
-                return -1.0f;
+            if (!TryLerp(a.Z, b.Z, 0.0001f, out float t))
+                return false;
+            a = Vector4.Lerp(a, b, t);
+            ta += (1.0f - ta) * t;
         }
         else if (a.Z > a.W)
         {
-            if (TryLerp(a.Z, b.Z, a.W, out float t))
-                a = Vector4.Lerp(a, b, ta += (1.0f - ta) * t);
-            else
-                return -1.0f;
-        }
-
-        if (a.X < -a.W)
-        {
-            if (TryLerp(a.X, b.X, -a.W, out float t))
-                a = Vector4.Lerp(a, b, ta += (1.0f - ta) * t);
-            else
-                return -1.0f;
-        }
-        else if (a.X > a.W)
-        {
-            if (TryLerp(a.X, b.X, a.W, out float t))
-                a = Vector4.Lerp(a, b, ta += (1.0f - ta) * t);
-            else
-                return -1.0f;
+            if (!TryLerp(a.Z, b.Z, a.W, out float t))
+                return false;
+            a = Vector4.Lerp(a, b, t);
+            ta += (1.0f - ta) * t;
         }
 
         if (a.Y < -a.W)
         {
-            if (TryLerp(a.Y, b.Y, -a.W, out float t))
-                a = Vector4.Lerp(a, b, ta += (1.0f - ta) * t);
-            else
-                return -1.0f;
+            if (!TryLerp(-a.Y, a.W, -(b.Y - a.Y), b.W - a.W, out float t))
+                return false;
+            a = Vector4.Lerp(a, b, t);
+            ta += (1.0f - ta) * t;
         }
         else if (a.Y > a.W)
         {
-            if (TryLerp(a.Y, b.Y, a.W, out float t))
-                a = Vector4.Lerp(a, b, ta += (1.0f - ta) * t);
-            else
-                return -1.0f;
+            if (!TryLerp(a.Y, a.W, b.Y - a.Y, b.W - a.W, out float t))
+                return false;
+            a = Vector4.Lerp(a, b, t);
+            ta += (1.0f - ta) * t;
         }
 
-        return ta;
-    }
+        if (a.X < -a.W)
+        {
+            if (!TryLerp(-a.X, a.W, -(b.X - a.X), b.W - a.W, out float t))
+                return false;
+            a = Vector4.Lerp(a, b, t);
+            ta += (1.0f - ta) * t;
+        }
+        else if (a.X > a.W)
+        {
+            if (!TryLerp(a.X, a.W, b.X - a.X, b.W - a.W, out float t))
+                return false;
+            a = Vector4.Lerp(a, b, t);
+            ta += (1.0f - ta) * t;
+        }
 
-    // try to clamp point p1 to be equal targ 
-    public static bool TryLerp(float p1, float p2, float targ, out float t)
-    {
-        t = float.NaN;
-
-        float d = p2 - p1;
-        if (MathF.Abs(d) < 0.0001f)
-            return false;
-
-        float r = (targ - p1) / d;
-        if (r < 0.0f || r > 1.0f)
-            return false;
-
-        t = r;
         return true;
     }
-
-    public static Vector2 AsVec2(this Vector4 vec) => new Vector2(vec.X, vec.Y);
-    public static Vector4 AsVec4(this Vector3 vec) => new Vector4(vec.X, vec.Y, vec.Z, 1.0f);
-    public static Vector2 AsNorm(this Vector2 vec) => new Vector2(-vec.Y, vec.X);
 }
 

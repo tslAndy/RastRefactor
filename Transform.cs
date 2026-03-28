@@ -2,17 +2,44 @@ using System.Numerics;
 
 class Transform
 {
+    // TODO: vector properties and two matrices, one full and one for rotation
+
     public Vector3 position;
     public Vector3 rotation;
     public Vector3 scale = Vector3.One;
 
-    public Matrix4x4 objectToWorld
+
+    public Vector3 right
     {
         get
         {
-            // TODO: convert to one matrix
-            Matrix4x4 scl = new Matrix4x4 { M11 = scale.X, M22 = scale.Y, M33 = scale.Z, M44 = 1.0f };
+            Matrix4x4 rot = rotMatrix;
+            return new Vector3(rot.M11, rot.M12, rot.M13);
+        }
+    }
 
+    public Vector3 up
+    {
+        get
+        {
+            Matrix4x4 rot = rotMatrix;
+            return new Vector3(rot.M21, rot.M22, rot.M23);
+        }
+    }
+
+    public Vector3 forward
+    {
+        get
+        {
+            Matrix4x4 rot = rotMatrix;
+            return new Vector3(rot.M31, rot.M32, rot.M33);
+        }
+    }
+
+    private Matrix4x4 rotMatrix
+    {
+        get
+        {
             float sinX = MathF.Sin(rotation.X);
             float cosX = MathF.Cos(rotation.X);
 
@@ -52,12 +79,19 @@ class Transform
                 M44 = 1.0f
             };
 
-            Matrix4x4 result = rotZ.Mul(rotY.Mul(rotX.Mul(scl)));
+            return rotZ * rotY * rotX;
+        }
+    }
 
+    public Matrix4x4 objectToWorld
+    {
+        get
+        {
+            Matrix4x4 scl = new Matrix4x4 { M11 = scale.X, M22 = scale.Y, M33 = scale.Z, M44 = 1.0f };
+            Matrix4x4 result = rotMatrix.Mul(scl);
             result.M41 = position.X;
             result.M42 = position.Y;
             result.M43 = position.Z;
-
             return result;
         }
     }

@@ -16,8 +16,8 @@ class SimpleFragShader : FragShader
     {
         int x = (int)MathF.Floor(fragUV.X * mainTex.width);
         int y = (int)MathF.Floor(fragUV.Y * mainTex.height);
+        return new Color(fragNorm.X, fragNorm.Y, fragNorm.Z);
         return mainTex[x, y];
-        throw new NotImplementedException();
     }
 
     public override void CacheData(ShaderData data)

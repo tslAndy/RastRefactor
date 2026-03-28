@@ -3,6 +3,7 @@ using System.Numerics;
 abstract class VertShader : Shader
 {
     public abstract Vector4 GetVert(Vector3 vertIn);
+    public abstract Vector3 GetNorm(Vector3 normIn);
 }
 
 class SimpleVertShader : VertShader
@@ -11,10 +12,8 @@ class SimpleVertShader : VertShader
 
     private Matrix4x4 modelToWorld;
 
-    public override Vector4 GetVert(Vector3 vertIn)
-    {
-        return modelToWorld.Mul(vertIn.AsVec4());
-    }
+    public override Vector4 GetVert(Vector3 vertIn) => modelToWorld.Mul(vertIn.AsVec4());
+    public override Vector3 GetNorm(Vector3 normIn) => modelToWorld.Mul(normIn.AsVec4()).AsVec3();
 
     public override void CacheData(ShaderData data)
     {

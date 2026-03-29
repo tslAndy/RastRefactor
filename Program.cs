@@ -21,7 +21,6 @@ class Program
             intensity = 0.8f
         });
 
-
         GameObj monkey = GetGameObj("./Models/Monkey/");
         // monkey.transform.scale *= 2.0f;
         Vector3 rotVel = new Vector3(10.0f, 20.0f, 30.0f) * DEG_2_RAD;
@@ -37,7 +36,7 @@ class Program
         {
             monkey.transform.rotation += rotVel * Raylib.GetFrameTime();
             rasterizer.Render(cam);
-            Raylib.UpdateTexture(texture, rasterizer.pixels);
+            Raylib.UpdateTexture(texture, rasterizer.output.colors);
 
             Vector3 rotation = HandleRotation();
             Vector2 movement = HandleMovement();
@@ -104,8 +103,8 @@ class Program
     {
         Model model = Model.Load(Path.Combine(dir, "model.obj"));
         MyMaterial material = new MyMaterial(vertShader, fragShader);
-        MyTexture mainTex = MyTexture.Load(Path.Combine(dir, "maintex.png"));
-        material.data.SetObject<MyTexture>("mainTex", mainTex);
+        MyTexture<Color> mainTex = MyTexture<Color>.Load(Path.Combine(dir, "maintex.png"));
+        material.data.SetObject<MyTexture<Color>>("mainTex", mainTex);
         return new GameObj(model, material);
     }
 }

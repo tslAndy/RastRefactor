@@ -1,20 +1,24 @@
 using Raylib_cs;
 
-class MyTexture
+class MyTexture<T> where T : struct
 {
     public int width, height;
-    private Color[] _colors;
+    private T[] _colors;
+    public T[] colors => _colors;
 
-    private MyTexture(int width, int height, Color[] colors)
+    private MyTexture(int width, int height, T[] colors)
     {
         this.width = width;
         this.height = height;
         this._colors = colors;
     }
 
-    public Color this[int x, int y] => _colors[y * width + x];
+    public MyTexture(int width, int height) : this(width, height, new T[width * height]) { }
 
-    public static unsafe MyTexture Load(string path)
+    public ref T this[int x, int y] => ref _colors[y * width + x];
+    public void Fill(T val) => Array.Fill(_colors, val);
+
+    public static unsafe MyTexture<Color> Load(string path)
     {
         Image image = Raylib.LoadImage(path);
         int width = image.Width;
@@ -29,7 +33,7 @@ class MyTexture
         Raylib.UnloadImageColors(imgdata);
         Raylib.UnloadImage(image);
 
-        return new MyTexture(width, height, colors);
+        return new MyTexture<Color>(width, height, colors);
     }
 }
 

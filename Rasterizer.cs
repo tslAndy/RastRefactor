@@ -3,12 +3,12 @@ using Raylib_cs;
 
 class Rasterizer
 {
-    public Color[] pixels;
+    public MyTexture<Color> output;
     public List<GameObj> gameObjs;
     public List<Light> lights;
     public int scrWidth, scrHeight;
 
-    private float[] _zbuf;
+    private MyTexture<float> _zbuf;
     private Tiler _tiler;
 
     private readonly int ModelToWorldID = ShaderData.PropToID("modelToWorld");
@@ -20,15 +20,15 @@ class Rasterizer
         this.scrHeight = scrHeight;
         this.gameObjs = new List<GameObj>();
         this.lights = new List<Light>();
-        this.pixels = new Color[scrWidth * scrHeight];
-        this._zbuf = new float[scrWidth * scrHeight];
+        this.output = new MyTexture<Color>(scrWidth, scrHeight);
+        this._zbuf = new MyTexture<float>(scrWidth, scrHeight);
         this._tiler = new Tiler(200, 200, 8);
     }
 
     public void Render(Camera cam)
     {
-        Array.Fill(pixels, Color.Black);
-        Array.Fill(_zbuf, float.MaxValue);
+        output.Fill(Color.Black);
+        _zbuf.Fill(float.MaxValue);
 
         cam.aspect = scrWidth / (float)scrHeight;
         Matrix4x4 worldToClip = cam.worldToClip;
@@ -244,11 +244,10 @@ class Rasterizer
 
                 float depth = 1.0f / (wa_s + wb_s + wc_s);
 
-                int ind = y * scrWidth + x;
-                if (_zbuf[ind] < depth) // || depth < 0.0f || depth >= 1.0f
+                if (_zbuf[x, y] < depth) // || depth < 0.0f || depth >= 1.0f
                     continue;
 
-                _zbuf[ind] = depth;
+                _zbuf[x, y] = depth;
 
                 float ta = wa * a.W;
                 float tb = wb * b.W;
@@ -262,7 +261,7 @@ class Rasterizer
                 Vector3 fragPos = (ta * pa.fragPos + tb * pb.fragPos + tc * pc.fragPos) * it;
                 Vector3 fragNorm = (ta * pa.fragNorm + tb * pb.fragNorm + tc * pc.fragNorm) * it;
 
-                pixels[ind] = fragShader.GetColor(uv, fragPos, fragNorm);
+                output[x, y] = fragShader.GetColor(uv, fragPos, fragNorm);
             }
         }
     }

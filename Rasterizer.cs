@@ -11,8 +11,8 @@ class Rasterizer
     private MyTexture<float> _zbuf;
     private Tiler _tiler;
 
-    private readonly int ModelToWorldID = ShaderData.PropToID("modelToWorld");
-    private readonly int LightsID = ShaderData.PropToID("lights");
+    private static readonly int ModelToWorldID = ShaderData.PropToID("modelToWorld");
+    private static readonly int LightsID = ShaderData.PropToID("lights");
 
     public Rasterizer(int scrWidth, int scrHeight)
     {
@@ -48,11 +48,9 @@ class Rasterizer
 
             MyMaterial material = gameObj.material;
             material.data.SetStruct<Matrix4x4>(ModelToWorldID, gameObj.transform.objectToWorld);
-            material.data.SetObject<List<Light>>(LightsID, lights);
-            material.ImportData();
+            material.ImportVertexData();
 
             VertShader vertShader = gameObj.material.vertShader;
-            FragShader fragShader = gameObj.material.fragShader;
 
             _tiler.Reset();
 
@@ -173,8 +171,11 @@ class Rasterizer
                 }
             }
 
-            IReadOnlyList<Fragment> fragments;
+            FragShader fragShader = gameObj.material.fragShader;
+            material.data.SetObject<List<Light>>(LightsID, lights);
+            material.ImportFragmentData();
 
+            IReadOnlyList<Fragment> fragments;
             for (int j = 0; j < _tiler.levelsCount - 1; j++)
             {
                 fragments = _tiler.GetLevel(j);

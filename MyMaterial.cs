@@ -15,10 +15,7 @@ class MyMaterial
 
     // because shaders can be used across several materials 
     // before using material, it's data should be imported to shaders
-    public void ImportData()
-    {
-        vertShader.CacheData(data);
-        fragShader.CacheData(data);
-    }
+    public void ImportVertexData() => vertShader.CacheData(data);
+    public void ImportFragmentData() => fragShader.CacheData(data);
 }
 

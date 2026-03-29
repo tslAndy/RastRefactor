@@ -33,7 +33,8 @@ class Camera
                 M34 = 1.0f
             };
 
-            return viewToClip.Mul(worldToView);
+            return worldToView * viewToClip;
+            // return viewToClip.Mul(worldToView);
         }
     }
 
@@ -47,13 +48,13 @@ class Camera
         Vector2 tu = Vector2.Normalize(new Vector2(near, h)).AsNorm();
         Vector2 tr = Vector2.Normalize(new Vector2(near, w)).AsNorm();
 
-        Vector3 up = mat.MulDir(new Vector4(0.0f, tu.Y, tu.X, 1.0f)).AsVec3();
-        Vector3 down = mat.MulDir(new Vector4(0.0f, -tu.Y, tu.X, 1.0f)).AsVec3();
+        Vector3 up = Helper.MulDir(new Vector4(0.0f, tu.Y, tu.X, 1.0f), mat).AsVec3();
+        Vector3 down = Helper.MulDir(new Vector4(0.0f, -tu.Y, tu.X, 1.0f), mat).AsVec3();
 
-        Vector3 right = mat.MulDir(new Vector4(tr.Y, 0.0f, tr.X, 1.0f)).AsVec3();
-        Vector3 left = mat.MulDir(new Vector4(-tr.Y, 0.0f, tr.X, 1.0f)).AsVec3();
+        Vector3 right = Helper.MulDir(new Vector4(tr.Y, 0.0f, tr.X, 1.0f), mat).AsVec3();
+        Vector3 left = Helper.MulDir(new Vector4(-tr.Y, 0.0f, tr.X, 1.0f), mat).AsVec3();
 
-        Vector3 forw = mat.MulDir(new Vector4(0.0f, 0.0f, 1.0f, 1.0f)).AsVec3();
+        Vector3 forw = Helper.MulDir(new Vector4(0.0f, 0.0f, 1.0f, 1.0f), mat).AsVec3();
 
         planes[0] = new Plane { pos = trs.position, norm = up };
         planes[1] = new Plane { pos = trs.position, norm = down };

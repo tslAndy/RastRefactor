@@ -27,76 +27,13 @@ static class Helper
         };
     }
 
-    public static Vector4 Mul(this Matrix4x4 mat, Vector4 vec)
+    public static Vector4 MulDir(Vector4 vec, Matrix4x4 mat)
     {
-        Vector4 r1 = new Vector4(mat.M11, mat.M21, mat.M31, mat.M41);
-        Vector4 r2 = new Vector4(mat.M12, mat.M22, mat.M32, mat.M42);
-        Vector4 r3 = new Vector4(mat.M13, mat.M23, mat.M33, mat.M43);
-        Vector4 r4 = new Vector4(mat.M14, mat.M24, mat.M34, mat.M44);
-
-        float x = Vector4.Dot(r1, vec);
-        float y = Vector4.Dot(r2, vec);
-        float z = Vector4.Dot(r3, vec);
-        float w = Vector4.Dot(r4, vec);
-
-        return new Vector4(x, y, z, w);
+        mat.M41 = 0.0f;
+        mat.M42 = 0.0f;
+        mat.M43 = 0.0f;
+        return Vector4.Transform(vec, mat);
     }
-
-    public static Vector4 MulDir(this Matrix4x4 mat, Vector4 vec)
-    {
-        Vector4 r1 = new Vector4(mat.M11, mat.M21, mat.M31, mat.M41);
-        Vector4 r2 = new Vector4(mat.M12, mat.M22, mat.M32, mat.M42);
-        Vector4 r3 = new Vector4(mat.M13, mat.M23, mat.M33, mat.M43);
-        Vector4 r4 = new Vector4(mat.M14, mat.M24, mat.M34, mat.M44);
-
-        r1.W = 0.0f;
-        r2.W = 0.0f;
-        r3.W = 0.0f;
-
-        float x = Vector4.Dot(r1, vec);
-        float y = Vector4.Dot(r2, vec);
-        float z = Vector4.Dot(r3, vec);
-        float w = Vector4.Dot(r4, vec);
-
-        return new Vector4(x, y, z, w);
-    }
-
-    public static Matrix4x4 Mul(this Matrix4x4 a, Matrix4x4 b)
-    {
-        Vector4 r1 = new Vector4(a.M11, a.M21, a.M31, a.M41);
-        Vector4 r2 = new Vector4(a.M12, a.M22, a.M32, a.M42);
-        Vector4 r3 = new Vector4(a.M13, a.M23, a.M33, a.M43);
-        Vector4 r4 = new Vector4(a.M14, a.M24, a.M34, a.M44);
-
-        Vector4 c1 = new Vector4(b.M11, b.M12, b.M13, b.M14);
-        Vector4 c2 = new Vector4(b.M21, b.M22, b.M23, b.M24);
-        Vector4 c3 = new Vector4(b.M31, b.M32, b.M33, b.M34);
-        Vector4 c4 = new Vector4(b.M41, b.M42, b.M43, b.M44);
-
-        return new Matrix4x4
-        {
-            M11 = Vector4.Dot(r1, c1),
-            M21 = Vector4.Dot(r1, c2),
-            M31 = Vector4.Dot(r1, c3),
-            M41 = Vector4.Dot(r1, c4),
-
-            M12 = Vector4.Dot(r2, c1),
-            M22 = Vector4.Dot(r2, c2),
-            M32 = Vector4.Dot(r2, c3),
-            M42 = Vector4.Dot(r2, c4),
-
-            M13 = Vector4.Dot(r3, c1),
-            M23 = Vector4.Dot(r3, c2),
-            M33 = Vector4.Dot(r3, c3),
-            M43 = Vector4.Dot(r3, c4),
-
-            M14 = Vector4.Dot(r4, c1),
-            M24 = Vector4.Dot(r4, c2),
-            M34 = Vector4.Dot(r4, c3),
-            M44 = Vector4.Dot(r4, c4),
-        };
-    }
-
 
     public static (float, float, int) ClampEdge(Vector4 a, Vector4 b)
     {

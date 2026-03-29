@@ -67,9 +67,9 @@ class Rasterizer
                 Vector4 vert_b = vertShader.GetVert(model.vertices[point_b.vertId]);
                 Vector4 vert_c = vertShader.GetVert(model.vertices[point_c.vertId]);
 
-                Vector4 clip_a = worldToClip.Mul(vert_a);
-                Vector4 clip_b = worldToClip.Mul(vert_b);
-                Vector4 clip_c = worldToClip.Mul(vert_c);
+                Vector4 clip_a = Vector4.Transform(vert_a, worldToClip);
+                Vector4 clip_b = Vector4.Transform(vert_b, worldToClip);
+                Vector4 clip_c = Vector4.Transform(vert_c, worldToClip);
 
                 // BACKFACE CULLING
                 if (Vector2.Cross((clip_b - clip_a).AsVec2(), (clip_c - clip_b).AsVec2()) > 0.1f)
@@ -159,7 +159,7 @@ class Rasterizer
 
                 for (int j = 0; j < pts_ind; j++)
                 {
-                    Vector4 clip = clipToViewport.Mul(full_pts[j].fragClip);
+                    Vector4 clip = Vector4.Transform(full_pts[j].fragClip, clipToViewport);
                     float iw = 1.0f / clip.W;
                     full_pts[j].fragClip = new Vector4(clip.X * iw, clip.Y * iw, 1.0f / (clip.Z * iw), iw);
                 }

@@ -12,8 +12,8 @@ class SimpleVertShader : VertShader
 
     private Matrix4x4 modelToWorld;
 
-    public override Vector4 GetVert(Vector3 vertIn) => modelToWorld.Mul(vertIn.AsVec4());
-    public override Vector3 GetNorm(Vector3 normIn) => modelToWorld.MulDir(normIn.AsVec4()).AsVec3();
+    public override Vector4 GetVert(Vector3 vertIn) => Vector4.Transform(vertIn.AsVec4(), modelToWorld);
+    public override Vector3 GetNorm(Vector3 normIn) => Helper.MulDir(normIn.AsVec4(), modelToWorld).AsVec3();
 
     public override void CacheData(ShaderData data)
     {

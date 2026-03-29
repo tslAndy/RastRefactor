@@ -88,7 +88,7 @@ class Transform
         get
         {
             Matrix4x4 scl = new Matrix4x4 { M11 = scale.X, M22 = scale.Y, M33 = scale.Z, M44 = 1.0f };
-            Matrix4x4 result = rotMatrix.Mul(scl);
+            Matrix4x4 result = scl * rotMatrix;
             result.M41 = position.X;
             result.M42 = position.Y;
             result.M43 = position.Z;

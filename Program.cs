@@ -60,7 +60,7 @@ class Program
 
         const float sensitivity = 0.01f * 4;
         Vector2 input = Raylib.GetMouseDelta();
-        return new Vector3(-input.Y, input.X, 0.0f) * sensitivity * Raylib.GetFrameTime();
+        return new Vector3(0.0f, input.X, 0.0f) * sensitivity * Raylib.GetFrameTime();
     }
 
     private static Vector2 HandleMovement()

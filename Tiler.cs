@@ -1,44 +1,42 @@
 using System.Numerics;
 
-class Tiler
+class Tiler<T>
 {
     public int width, height;
 
-    private int[] tiles;
-    private List<Fragment>[] levels;
+    private int[] _tiles;
+    private List<T>[] _levels;
+    private GetPos _getPos;
 
-    public Tiler(int width, int height, int levelsCount)
+    public delegate Vector2 GetPos(in T frag);
+
+    public Tiler(int width, int height, int levelsCount, GetPos getPos)
     {
         this.width = width;
         this.height = height;
-        this.tiles = new int[width * height];
-        this.levels = new List<Fragment>[levelsCount];
+        this._tiles = new int[width * height];
+        this._levels = new List<T>[levelsCount];
+        this._getPos = getPos;
 
-        for (int i = 0; i < levels.Length; i++)
-            levels[i] = new List<Fragment>();
+        for (int i = 0; i < _levels.Length; i++)
+            _levels[i] = new List<T>();
     }
 
     public void Reset()
     {
-        Array.Fill(tiles, 0);
-        for (int i = 0; i < levels.Length; i++)
-            levels[i].Clear();
+        Array.Fill(_tiles, 0);
+        for (int i = 0; i < _levels.Length; i++)
+            _levels[i].Clear();
     }
 
-    public int levelsCount => levels.Length;
-    public IReadOnlyList<Fragment> GetLevel(int level) => levels[level];
+    public int levelsCount => _levels.Length;
+    public IReadOnlyList<T> GetLevel(int level) => _levels[level];
 
-    public void AddTrig(Fragment a, Fragment b, Fragment c)
+    public void AddTrig(T a, T b, T c)
     {
-        // levels[0].Add(a);
-        // levels[0].Add(b);
-        // levels[0].Add(c);
-        //
-        // return;
-
-        Vector2 posA = new Vector2(a.fragClip.X * width, a.fragClip.Y * height);
-        Vector2 posB = new Vector2(b.fragClip.X * width, b.fragClip.Y * height);
-        Vector2 posC = new Vector2(c.fragClip.X * width, c.fragClip.Y * height);
+        Vector2 posA = _getPos(in a) * new Vector2(width, height);
+        Vector2 posB = _getPos(in b) * new Vector2(width, height);
+        Vector2 posC = _getPos(in c) * new Vector2(width, height);
 
         Vector2 min = Vector2.Min(Vector2.Min(posA, posB), posC);
         Vector2 max = Vector2.Max(Vector2.Max(posA, posB), posC);
@@ -54,7 +52,7 @@ class Tiler
             for (int x = sx; x < ex; x++)
             {
                 int i = y * width + x;
-                int cur = tiles[i]++;
+                int cur = _tiles[i]++;
                 ind = Math.Max(ind, cur);
             }
         }
@@ -62,9 +60,9 @@ class Tiler
         if (ind < 0)
             return;
 
-        ind = Math.Min(ind, levels.Length - 1);
-        levels[ind].Add(a);
-        levels[ind].Add(b);
-        levels[ind].Add(c);
+        ind = Math.Min(ind, _levels.Length - 1);
+        _levels[ind].Add(a);
+        _levels[ind].Add(b);
+        _levels[ind].Add(c);
     }
 }

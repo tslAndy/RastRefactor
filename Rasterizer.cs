@@ -9,7 +9,7 @@ class Rasterizer
     public int scrWidth, scrHeight;
 
     private MyTexture<float> _zbuf;
-    private Tiler _tiler;
+    private Tiler<Fragment> _fragTiler;
 
     private static readonly int ModelToWorldID = ShaderData.PropToID("modelToWorld");
     private static readonly int LightsID = ShaderData.PropToID("lights");
@@ -22,7 +22,7 @@ class Rasterizer
         this.lights = new List<Light>();
         this.output = new MyTexture<Color>(scrWidth, scrHeight);
         this._zbuf = new MyTexture<float>(scrWidth, scrHeight);
-        this._tiler = new Tiler(200, 200, 8);
+        this._fragTiler = new Tiler<Fragment>(200, 200, 8, (in frag) => frag.fragClip.AsVec2());
     }
 
     public void Render(Camera cam)
@@ -52,7 +52,7 @@ class Rasterizer
 
             VertShader vertShader = gameObj.material.vertShader;
 
-            _tiler.Reset();
+            _fragTiler.Reset();
 
             Model model = gameObj.model;
             for (int i = 0; i < model.points.Length; i += 3)
@@ -167,7 +167,7 @@ class Rasterizer
                     Fragment pa = full_pts[0];
                     Fragment pb = full_pts[j];
                     Fragment pc = full_pts[j + 1];
-                    _tiler.AddTrig(pa, pb, pc);
+                    _fragTiler.AddTrig(pa, pb, pc);
                 }
             }
 
@@ -176,9 +176,9 @@ class Rasterizer
             material.ImportFragmentData();
 
             IReadOnlyList<Fragment> fragments;
-            for (int j = 0; j < _tiler.levelsCount - 1; j++)
+            for (int j = 0; j < _fragTiler.levelsCount - 1; j++)
             {
-                fragments = _tiler.GetLevel(j);
+                fragments = _fragTiler.GetLevel(j);
                 Parallel.For(0, fragments.Count / 3, (ind, _) =>
                 {
                     int k = ind * 3;
@@ -186,7 +186,7 @@ class Rasterizer
                 });
             }
 
-            fragments = _tiler.GetLevel(_tiler.levelsCount - 1);
+            fragments = _fragTiler.GetLevel(_fragTiler.levelsCount - 1);
             for (int j = 0; j < fragments.Count; j += 3)
             {
                 RenderFragments(fragments[j], fragments[j + 1], fragments[j + 2], fragShader);
@@ -196,52 +196,21 @@ class Rasterizer
 
     private void RenderFragments(Fragment pa, Fragment pb, Fragment pc, FragShader fragShader)
     {
-        Vector4 a = new Vector4(pa.fragClip.X * scrWidth, pa.fragClip.Y * scrHeight, pa.fragClip.Z, pa.fragClip.W);
-        Vector4 b = new Vector4(pb.fragClip.X * scrWidth, pb.fragClip.Y * scrHeight, pb.fragClip.Z, pb.fragClip.W);
-        Vector4 c = new Vector4(pc.fragClip.X * scrWidth, pc.fragClip.Y * scrHeight, pc.fragClip.Z, pc.fragClip.W);
+        TrigIterator iter = new TrigIterator(pa.fragClip, pb.fragClip, pc.fragClip, output.width, output.height);
 
-        Vector2 at = a.AsVec2();
-        Vector2 bt = b.AsVec2();
-        Vector2 ct = c.AsVec2();
-
-        Vector2 n1 = (bt - at).AsNorm();
-        Vector2 n2 = (ct - bt).AsNorm();
-        Vector2 n3 = (at - ct).AsNorm();
-
-        Vector2 min = Vector2.Min(Vector2.Min(at, bt), ct);
-        Vector2 max = Vector2.Max(Vector2.Max(at, bt), ct);
-
-        float ist = 1.0f / (Vector2.Cross(ct - at, bt - at));
-
-        int start_x = Math.Clamp((int)MathF.Floor(min.X), 0, scrWidth - 1);
-        int start_y = Math.Clamp((int)MathF.Floor(min.Y), 0, scrHeight - 1);
-        int end_x = Math.Clamp((int)MathF.Ceiling(max.X), 0, scrWidth);
-        int end_y = Math.Clamp((int)MathF.Ceiling(max.Y), 0, scrHeight);
-
-        for (int y = start_y; y < end_y; y++)
+        for (int y = iter.start_y; y < iter.end_y; y++)
         {
-            for (int x = start_x; x < end_x; x++)
+            for (int x = iter.start_x; x < iter.end_x; x++)
             {
-                Vector2 p = new Vector2(x, y);
+                (bool inTrig, Vector3 weights) = iter.SampleWeights(x, y);
 
-                float s1 = Vector2.Dot(p - at, n1);
-                float s2 = Vector2.Dot(p - bt, n2);
-                float s3 = Vector2.Dot(p - ct, n3);
-
-                if (s1 > 0 || s2 > 0 || s3 > 0)
+                if (!inTrig)
                     continue;
 
-                float sa = Vector2.Cross(ct - p, bt - p);
-                float sb = Vector2.Cross(at - p, ct - p);
-                float sc = Vector2.Cross(bt - p, at - p);
-
-                float wa = sa * ist;
-                float wb = sb * ist;
-                float wc = sc * ist;
-
-                float wa_s = wa * a.Z;
-                float wb_s = wb * b.Z;
-                float wc_s = wc * c.Z;
+                (float wa, float wb, float wc) = (weights.X, weights.Y, weights.Z);
+                float wa_s = wa * pa.fragClip.Z;
+                float wb_s = wb * pb.fragClip.Z;
+                float wc_s = wc * pc.fragClip.Z;
 
                 float depth = 1.0f / (wa_s + wb_s + wc_s);
 
@@ -250,9 +219,9 @@ class Rasterizer
 
                 _zbuf[x, y] = depth;
 
-                float ta = wa * a.W;
-                float tb = wb * b.W;
-                float tc = wc * c.W;
+                float ta = wa * pa.fragClip.W;
+                float tb = wb * pb.fragClip.W;
+                float tc = wc * pc.fragClip.W;
                 float it = 1.0f / (ta + tb + tc);
 
                 Vector2 uv = (ta * pa.uv + tb * pb.uv + tc * pc.uv) * it;

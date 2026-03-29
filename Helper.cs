@@ -49,6 +49,7 @@ static class Helper
     }
 
     public static Vector2 AsVec2(this Vector4 vec) => new Vector2(vec.X, vec.Y);
+    public static Vector2 AsVec2(this Vector3 vec) => new Vector2(vec.X, vec.Y);
     public static Vector3 AsVec3(this Vector4 vec) => new Vector3(vec.X, vec.Y, vec.Z);
     public static Vector4 AsVec4(this Vector3 vec) => new Vector4(vec.X, vec.Y, vec.Z, 1.0f);
     public static Vector2 AsNorm(this Vector2 vec) => new Vector2(-vec.Y, vec.X);

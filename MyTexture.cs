@@ -66,6 +66,8 @@ class MyTexture<T> where T : struct
         }
     }
 
+    public (int, int) GetMipRes(int miplevel) => (width >> miplevel, height >> miplevel);
+
     public void Fill(T val) => Array.Fill(_colors, val);
 
     public static unsafe MyTexture<Color> Load(string path)

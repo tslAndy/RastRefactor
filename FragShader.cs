@@ -33,7 +33,6 @@ class SimpleFragShader : FragShader
 
         int x = (int)MathF.Floor(fragUV.X * mainTex.width);
         int y = (int)MathF.Floor(fragUV.Y * mainTex.height);
-
         Vector4 mainCol = mainTex[x, y].AsVec4();
         return (mainCol * accum).AsColor();
     }

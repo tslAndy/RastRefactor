@@ -16,16 +16,42 @@ class Program
 
         rasterizer.lights.Add(new Light
         {
-            position = new Vector3(0.0f, 2.0f, -2.0f),
+            position = new Vector3(0.0f, 5.0f, 8.0f),
             color = Color.White,
             intensity = 0.8f
         });
 
-        GameObj monkey = GetGameObj("./Models/Monkey/");
-        // monkey.transform.scale *= 2.0f;
-        Vector3 rotVel = new Vector3(10.0f, 20.0f, 30.0f) * DEG_2_RAD;
-        rasterizer.gameObjs.Add(monkey);
+        rasterizer.lights.Add(new Light
+        {
+            position = new Vector3(0.0f, -5.0f, -8.0f),
+            color = Color.White,
+            intensity = 0.8f
+        });
 
+        GameObj monkeyA = GetGameObj("./Models/Monkey/");
+        monkeyA.transform.position = new Vector3(0.0f, 0.0f, 2.0f);
+        monkeyA.transform.rotation.Y = DEG_2_RAD * 180.0f;
+        monkeyA.transform.rotation.Z = DEG_2_RAD * 180.0f;
+
+        GameObj monkeyB = GetGameObj("./Models/Monkey/");
+        monkeyB.transform.position = new Vector3(0.0f, 0.0f, -2.0f);
+        monkeyB.transform.rotation.Y = DEG_2_RAD * 180.0f;
+        monkeyB.transform.rotation.Z = DEG_2_RAD * 180.0f;
+
+        rasterizer.gameObjs.Add(monkeyA);
+        rasterizer.gameObjs.Add(monkeyB);
+
+        GameObj planeA = GetGameObj("./Models/Plane/");
+        planeA.isOccluder = true;
+        planeA.transform.rotation.X = DEG_2_RAD * 270.0f;
+
+        GameObj planeB = GetGameObj("./Models/Plane/");
+        planeB.isOccluder = true;
+        planeB.transform.rotation.X = DEG_2_RAD * 270.0f;
+        planeB.transform.position.Z = -3.0f;
+
+        rasterizer.gameObjs.Add(planeA);
+        rasterizer.gameObjs.Add(planeB);
 
         Raylib.InitWindow(WIDTH, HEIGHT, "Hello World!");
         Texture2D texture = Raylib.LoadTexture("./Display.png");
@@ -34,7 +60,6 @@ class Program
 
         while (!Raylib.WindowShouldClose())
         {
-            monkey.transform.rotation += rotVel * Raylib.GetFrameTime();
             rasterizer.Render(cam);
             Raylib.UpdateTexture(texture, rasterizer.output.colors);
 
@@ -48,6 +73,7 @@ class Program
             Raylib.ClearBackground(Color.Black);
             Raylib.DrawTexture(texture, 0, 0, Color.White);
             Raylib.DrawFPS(20, 20);
+            Raylib.DrawText(rasterizer.renderedObjects.ToString(), 20, 40, 20, Color.Red);
             Raylib.EndDrawing();
         }
     }

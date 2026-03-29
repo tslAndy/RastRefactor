@@ -9,6 +9,7 @@ class Rasterizer
     public int scrWidth, scrHeight;
 
     private float[] _zbuf;
+    private Tiler _tiler;
 
     private readonly int ModelToWorldID = ShaderData.PropToID("modelToWorld");
     private readonly int LightsID = ShaderData.PropToID("lights");
@@ -21,6 +22,7 @@ class Rasterizer
         this.lights = new List<Light>();
         this.pixels = new Color[scrWidth * scrHeight];
         this._zbuf = new float[scrWidth * scrHeight];
+        this._tiler = new Tiler(200, 200, 8);
     }
 
     public void Render(Camera cam)
@@ -32,7 +34,7 @@ class Rasterizer
         Matrix4x4 worldToClip = cam.worldToClip;
         Matrix4x4 clipToViewport = new Matrix4x4 { M11 = 0.5f, M22 = 0.5f, M33 = 1.0f, M44 = 1.0f, M41 = 0.5f, M42 = 0.5f };
 
-        Span<FullPoint> full_pts = stackalloc FullPoint[6];
+        Span<Fragment> full_pts = stackalloc Fragment[6];
 
         Span<Vector3> obbPoints = stackalloc Vector3[8];
         Span<Plane> frustPlanes = stackalloc Plane[6];
@@ -51,6 +53,8 @@ class Rasterizer
 
             VertShader vertShader = gameObj.material.vertShader;
             FragShader fragShader = gameObj.material.fragShader;
+
+            _tiler.Reset();
 
             Model model = gameObj.model;
             for (int i = 0; i < model.points.Length; i += 3)
@@ -87,7 +91,7 @@ class Rasterizer
                 (lerp_1, lerp_2, lerp_count) = Helper.ClampEdge(clip_a, clip_b);
                 if (lerp_count > 0)
                 {
-                    full_pts[pts_ind++] = new FullPoint
+                    full_pts[pts_ind++] = new Fragment
                     {
                         fragClip = Vector4.Lerp(clip_a, clip_b, lerp_1),
                         uv = Vector2.Lerp(uv_a, uv_b, lerp_1),
@@ -97,7 +101,7 @@ class Rasterizer
                 }
                 if (lerp_count > 1)
                 {
-                    full_pts[pts_ind++] = new FullPoint
+                    full_pts[pts_ind++] = new Fragment
                     {
                         fragClip = Vector4.Lerp(clip_a, clip_b, lerp_2),
                         uv = Vector2.Lerp(uv_a, uv_b, lerp_2),
@@ -109,7 +113,7 @@ class Rasterizer
                 (lerp_1, lerp_2, lerp_count) = Helper.ClampEdge(clip_b, clip_c);
                 if (lerp_count > 0)
                 {
-                    full_pts[pts_ind++] = new FullPoint
+                    full_pts[pts_ind++] = new Fragment
                     {
                         fragClip = Vector4.Lerp(clip_b, clip_c, lerp_1),
                         uv = Vector2.Lerp(uv_b, uv_c, lerp_1),
@@ -119,7 +123,7 @@ class Rasterizer
                 }
                 if (lerp_count > 1)
                 {
-                    full_pts[pts_ind++] = new FullPoint
+                    full_pts[pts_ind++] = new Fragment
                     {
                         fragClip = Vector4.Lerp(clip_b, clip_c, lerp_2),
                         uv = Vector2.Lerp(uv_b, uv_c, lerp_2),
@@ -131,7 +135,7 @@ class Rasterizer
                 (lerp_1, lerp_2, lerp_count) = Helper.ClampEdge(clip_c, clip_a);
                 if (lerp_count > 0)
                 {
-                    full_pts[pts_ind++] = new FullPoint
+                    full_pts[pts_ind++] = new Fragment
                     {
                         fragClip = Vector4.Lerp(clip_c, clip_a, lerp_1),
                         uv = Vector2.Lerp(uv_c, uv_a, lerp_1),
@@ -141,7 +145,7 @@ class Rasterizer
                 }
                 if (lerp_count > 1)
                 {
-                    full_pts[pts_ind++] = new FullPoint
+                    full_pts[pts_ind++] = new Fragment
                     {
                         fragClip = Vector4.Lerp(clip_c, clip_a, lerp_2),
                         uv = Vector2.Lerp(uv_c, uv_a, lerp_2),
@@ -153,105 +157,113 @@ class Rasterizer
                 if (pts_ind < 2)
                     continue;
 
+                for (int j = 0; j < pts_ind; j++)
+                {
+                    Vector4 clip = clipToViewport.Mul(full_pts[j].fragClip);
+                    float iw = 1.0f / clip.W;
+                    full_pts[j].fragClip = new Vector4(clip.X * iw, clip.Y * iw, 1.0f / (clip.Z * iw), iw);
+                }
+
                 for (int j = 1; j < pts_ind - 1; j++)
                 {
-                    FullPoint pa = full_pts[0];
-                    FullPoint pb = full_pts[j];
-                    FullPoint pc = full_pts[j + 1];
-
-                    Vector4 clip_pa = clipToViewport.Mul(pa.fragClip);
-                    Vector4 clip_pb = clipToViewport.Mul(pb.fragClip);
-                    Vector4 clip_pc = clipToViewport.Mul(pc.fragClip);
-
-                    float iaw = 1.0f / clip_pa.W;
-                    float ibw = 1.0f / clip_pb.W;
-                    float icw = 1.0f / clip_pc.W;
-
-                    clip_pa = new Vector4(clip_pa.X * iaw, clip_pa.Y * iaw, 1.0f / (clip_pa.Z * iaw), iaw);
-                    clip_pb = new Vector4(clip_pb.X * ibw, clip_pb.Y * ibw, 1.0f / (clip_pb.Z * ibw), ibw);
-                    clip_pc = new Vector4(clip_pc.X * icw, clip_pc.Y * icw, 1.0f / (clip_pc.Z * icw), icw);
-
-                    Vector4 a = new Vector4(clip_pa.X * scrWidth, clip_pa.Y * scrHeight, clip_pa.Z, clip_pa.W);
-                    Vector4 b = new Vector4(clip_pb.X * scrWidth, clip_pb.Y * scrHeight, clip_pb.Z, clip_pb.W);
-                    Vector4 c = new Vector4(clip_pc.X * scrWidth, clip_pc.Y * scrHeight, clip_pc.Z, clip_pc.W);
-
-                    Vector2 at = a.AsVec2();
-                    Vector2 bt = b.AsVec2();
-                    Vector2 ct = c.AsVec2();
-
-                    Vector2 n1 = (bt - at).AsNorm();
-                    Vector2 n2 = (ct - bt).AsNorm();
-                    Vector2 n3 = (at - ct).AsNorm();
-
-                    Vector2 min = Vector2.Min(Vector2.Min(at, bt), ct);
-                    Vector2 max = Vector2.Max(Vector2.Max(at, bt), ct);
-
-                    float ist = 1.0f / (Vector2.Cross(ct - at, bt - at));
-
-                    int start_x = Math.Clamp((int)MathF.Floor(min.X), 0, scrWidth - 1);
-                    int start_y = Math.Clamp((int)MathF.Floor(min.Y), 0, scrHeight - 1);
-                    int end_x = Math.Clamp((int)MathF.Ceiling(max.X), 0, scrWidth - 1);
-                    int end_y = Math.Clamp((int)MathF.Ceiling(max.Y), 0, scrHeight - 1);
-
-                    for (int y = start_y; y < end_y; y++)
-                    {
-                        for (int x = start_x; x < end_x; x++)
-                        {
-                            Vector2 p = new Vector2(x, y);
-
-                            float s1 = Vector2.Dot(p - at, n1);
-                            float s2 = Vector2.Dot(p - bt, n2);
-                            float s3 = Vector2.Dot(p - ct, n3);
-
-                            if (s1 > 0 || s2 > 0 || s3 > 0)
-                                continue;
-
-                            float sa = Vector2.Cross(ct - p, bt - p);
-                            float sb = Vector2.Cross(at - p, ct - p);
-                            float sc = Vector2.Cross(bt - p, at - p);
-
-                            float wa = sa * ist;
-                            float wb = sb * ist;
-                            float wc = sc * ist;
-
-                            float wa_s = wa * a.Z;
-                            float wb_s = wb * b.Z;
-                            float wc_s = wc * c.Z;
-
-                            float depth = 1.0f / (wa_s + wb_s + wc_s);
-
-                            int ind = y * scrWidth + x;
-                            if (_zbuf[ind] < depth) // || depth < 0.0f || depth >= 1.0f
-                                continue;
-
-                            _zbuf[ind] = depth;
-
-                            float ta = wa * a.W;
-                            float tb = wb * b.W;
-                            float tc = wc * c.W;
-                            float it = 1.0f / (ta + tb + tc);
-
-                            Vector2 uv = (ta * pa.uv + tb * pb.uv + tc * pc.uv) * it;
-                            uv.X = Math.Clamp(uv.X, 0.0f, 0.999f);
-                            uv.Y = Math.Clamp(uv.Y, 0.0f, 0.999f);
-
-                            Vector3 fragPos = (ta * pa.fragPos + tb * pb.fragPos + tc * pc.fragPos) * it;
-                            Vector3 fragNorm = (ta * pa.fragNorm + tb * pb.fragNorm + tc * pc.fragNorm) * it;
-
-                            pixels[ind] = fragShader.GetColor(uv, fragPos, fragNorm);
-                        }
-                    }
+                    Fragment pa = full_pts[0];
+                    Fragment pb = full_pts[j];
+                    Fragment pc = full_pts[j + 1];
+                    _tiler.AddTrig(pa, pb, pc);
                 }
+            }
+
+            IReadOnlyList<Fragment> fragments;
+
+            for (int j = 0; j < _tiler.levelsCount - 1; j++)
+            {
+                fragments = _tiler.GetLevel(j);
+                Parallel.For(0, fragments.Count / 3, (ind, _) =>
+                {
+                    int k = ind * 3;
+                    RenderFragments(fragments[k], fragments[k + 1], fragments[k + 2], fragShader);
+                });
+            }
+
+            fragments = _tiler.GetLevel(_tiler.levelsCount - 1);
+            for (int j = 0; j < fragments.Count; j += 3)
+            {
+                RenderFragments(fragments[j], fragments[j + 1], fragments[j + 2], fragShader);
             }
         }
     }
 
-    private struct FullPoint
+    private void RenderFragments(Fragment pa, Fragment pb, Fragment pc, FragShader fragShader)
     {
-        public Vector4 fragClip;
-        public Vector3 fragPos;
-        public Vector3 fragNorm;
-        public Vector2 uv;
+        Vector4 a = new Vector4(pa.fragClip.X * scrWidth, pa.fragClip.Y * scrHeight, pa.fragClip.Z, pa.fragClip.W);
+        Vector4 b = new Vector4(pb.fragClip.X * scrWidth, pb.fragClip.Y * scrHeight, pb.fragClip.Z, pb.fragClip.W);
+        Vector4 c = new Vector4(pc.fragClip.X * scrWidth, pc.fragClip.Y * scrHeight, pc.fragClip.Z, pc.fragClip.W);
+
+        Vector2 at = a.AsVec2();
+        Vector2 bt = b.AsVec2();
+        Vector2 ct = c.AsVec2();
+
+        Vector2 n1 = (bt - at).AsNorm();
+        Vector2 n2 = (ct - bt).AsNorm();
+        Vector2 n3 = (at - ct).AsNorm();
+
+        Vector2 min = Vector2.Min(Vector2.Min(at, bt), ct);
+        Vector2 max = Vector2.Max(Vector2.Max(at, bt), ct);
+
+        float ist = 1.0f / (Vector2.Cross(ct - at, bt - at));
+
+        int start_x = Math.Clamp((int)MathF.Floor(min.X), 0, scrWidth - 1);
+        int start_y = Math.Clamp((int)MathF.Floor(min.Y), 0, scrHeight - 1);
+        int end_x = Math.Clamp((int)MathF.Ceiling(max.X), 0, scrWidth);
+        int end_y = Math.Clamp((int)MathF.Ceiling(max.Y), 0, scrHeight);
+
+        for (int y = start_y; y < end_y; y++)
+        {
+            for (int x = start_x; x < end_x; x++)
+            {
+                Vector2 p = new Vector2(x, y);
+
+                float s1 = Vector2.Dot(p - at, n1);
+                float s2 = Vector2.Dot(p - bt, n2);
+                float s3 = Vector2.Dot(p - ct, n3);
+
+                if (s1 > 0 || s2 > 0 || s3 > 0)
+                    continue;
+
+                float sa = Vector2.Cross(ct - p, bt - p);
+                float sb = Vector2.Cross(at - p, ct - p);
+                float sc = Vector2.Cross(bt - p, at - p);
+
+                float wa = sa * ist;
+                float wb = sb * ist;
+                float wc = sc * ist;
+
+                float wa_s = wa * a.Z;
+                float wb_s = wb * b.Z;
+                float wc_s = wc * c.Z;
+
+                float depth = 1.0f / (wa_s + wb_s + wc_s);
+
+                int ind = y * scrWidth + x;
+                if (_zbuf[ind] < depth) // || depth < 0.0f || depth >= 1.0f
+                    continue;
+
+                _zbuf[ind] = depth;
+
+                float ta = wa * a.W;
+                float tb = wb * b.W;
+                float tc = wc * c.W;
+                float it = 1.0f / (ta + tb + tc);
+
+                Vector2 uv = (ta * pa.uv + tb * pb.uv + tc * pc.uv) * it;
+                uv.X = Math.Clamp(uv.X, 0.0f, 0.999f);
+                uv.Y = Math.Clamp(uv.Y, 0.0f, 0.999f);
+
+                Vector3 fragPos = (ta * pa.fragPos + tb * pb.fragPos + tc * pc.fragPos) * it;
+                Vector3 fragNorm = (ta * pa.fragNorm + tb * pb.fragNorm + tc * pc.fragNorm) * it;
+
+                pixels[ind] = fragShader.GetColor(uv, fragPos, fragNorm);
+            }
+        }
     }
 }
-

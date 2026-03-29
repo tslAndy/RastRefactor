@@ -23,6 +23,7 @@ class Program
 
 
         GameObj monkey = GetGameObj("./Models/Monkey/");
+        // monkey.transform.scale *= 2.0f;
         Vector3 rotVel = new Vector3(10.0f, 20.0f, 30.0f) * DEG_2_RAD;
         rasterizer.gameObjs.Add(monkey);
 
@@ -47,6 +48,7 @@ class Program
             Raylib.BeginDrawing();
             Raylib.ClearBackground(Color.Black);
             Raylib.DrawTexture(texture, 0, 0, Color.White);
+            Raylib.DrawFPS(20, 20);
             Raylib.EndDrawing();
         }
     }
